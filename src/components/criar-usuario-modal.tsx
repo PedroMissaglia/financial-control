@@ -16,7 +16,7 @@ import { useAuth } from '@/store/hooks';
 const criarUsuarioSchema = z.object({
   nome: z.string().min(2, 'Informe seu nome'),
   email: z.email('E-mail inválido'),
-  senha: z.string().min(6, 'A senha deve ter ao menos 6 caracteres'),
+  senha: z.string().min(8, 'A senha deve ter ao menos 8 caracteres'),
 });
 
 type CriarUsuarioFormData = z.infer<typeof criarUsuarioSchema>;

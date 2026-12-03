@@ -1,6 +1,12 @@
-import { TransacaoModalForm } from '@/components/transacao-modal-form';
+import dynamic from 'next/dynamic';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Modal } from '@/components/ui/modal';
+
+const TransacaoModalForm = dynamic(
+  () => import('@/components/transacao-modal-form').then(mod => mod.TransacaoModalForm),
+  { loading: () => <p className="text-muted-foreground text-sm">Carregando formulário...</p> },
+);
 
 export default function ModalNovaTransacaoPage() {
   return (

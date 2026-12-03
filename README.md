@@ -1,128 +1,70 @@
-# Fin Control — Fase 2
+# Fin Control
 
-O Fin Control é um app de gerenciamento financeiro da POSTECH (Tech Challenge Fase 2). O **host** é Next.js 16 (App Router, React 19, TypeScript) com SSR, Redux Toolkit e formulários. A **listagem de transações** é um microfrontend Angular 19 (Native Federation) em `/transacoes`. O **dashboard** (visão e editor de layout) é um microfrontend React/Vite em `/` e `/profile`.
+App de controle financeiro do Tech Challenge da POSTECH. Nesta fase o browser para de falar direto com o Nest. Tudo passa pelo Next, em `/api`, e a API fica só no servidor.
 
-Os dados vêm da API Nest (`NEXT_PUBLIC_API_URL` no browser, `API_URL` no servidor). O Nest não mora neste repo: rode-o à parte na porta `3001`.
+O host é Next.js. A lista de transações é um microfrontend Angular. O dashboard (gráficos e o editor de layout) é outro, em React. Os dois sobem junto com o host. A API é outro repositório e sobe separado, na porta 3001.
 
-Repositórios à parte:
+- [financial-control-api](https://github.com/PedroMissaglia/financial-control-api)
+- [financial-control-storybook](https://github.com/PedroMissaglia/financial-control-storybook)
 
-- [financial-control-api](https://github.com/PedroMissaglia/financial-control-api) — API Nest
-- [financial-control-storybook](https://github.com/PedroMissaglia/financial-control-storybook) — design system (Storybook)
+## Como rodar
 
-## Antes de rodar
-
-- Node 20.19+ ou 22.12+
-- npm 10+
-- Para Docker: Docker Desktop / Compose
-
-## Ambiente de desenvolvimento
+Node 20.19+ ou 22.12+, e npm 10+.
 
 ```bash
 npm install
 npm --prefix mf-transacoes install
 npm --prefix mf-dashboard install
-
-# sobe Next (3000), Angular (4200) e dashboard (4300) — o Nest sobe à parte na 3001
 npm run dev
 ```
 
-Abra [http://localhost:3000](http://localhost:3000).
+Isso abre o Next na 3000, o Angular na 4200 e o dashboard na 4300. O Nest não entra nesse comando. Com a API no ar, abre [http://localhost:3000](http://localhost:3000).
 
-Login de exemplo: `pedromissaglia@gmail.com` / `123456`.
+Para entrar: `pedro.missaglia@gmail.com` / `123456`.
 
-## Variáveis de ambiente
+Se for mudar porta ou URL, copia `.env.example` para `.env.local`. O que o host usa:
 
-Copie `.env.example` para `.env.local` se quiser alterar os padrões:
+- `API_URL` — endereço do Nest, só no servidor. Padrão `http://127.0.0.1:3001`.
+- `SESSION_SECRET` — chave da sessão, no mínimo 32 caracteres. Não vai para o browser.
+- `NEXT_PUBLIC_MF_TRANSACOES_URL` e `NEXT_PUBLIC_MF_DASHBOARD_URL` — onde os remotes estão. No dev, 4200 e 4300.
 
-| Variável | Padrão | Uso |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:3001` | API Nest (browser / bundle) |
-| `API_URL` | `http://127.0.0.1:3001` | API Nest (fetch no servidor Next) |
-| `NEXT_PUBLIC_MF_TRANSACOES_URL` | `http://localhost:4200` | URL pública do remote Angular |
-| `NEXT_PUBLIC_MF_DASHBOARD_URL` | `http://localhost:4300` | URL pública do remote do dashboard |
+## Docker
 
-## Docker Compose
-
-Sobe só o front (host Next + remotes nginx). Não inclui json-server nem o Nest — a API precisa estar na máquina host na porta `3001`.
-
-```bash
-docker compose up --build
-```
+`docker compose up --build` sobe só o front. O Nest continua na máquina, na 3001. Sem `SESSION_SECRET` o login no container responde 500.
 
 - App: [http://localhost:3000](http://localhost:3000)
-- Microfrontend de transações: [http://localhost:4200](http://localhost:4200)
-- Microfrontend do dashboard: [http://localhost:4300](http://localhost:4300)
-- Nest (fora do Compose): [http://localhost:3001](http://localhost:3001)
+- Transações: [http://localhost:4200](http://localhost:4200)
+- Dashboard: [http://localhost:4300](http://localhost:4300)
 
-## Arquitetura
+## O que tem no repo
 
-```
-Next.js (host / Vercel)
-  ├── Home SSR: carrega o remote React do dashboard
-  ├── /profile: editor de layout e preferências
-  ├── Formulário: validação Zod, sugestão de categoria, anexos
-  └── /transacoes → carrega o remote Angular (Native Federation)
+O Next fica em `src/`. Páginas em `src/app`, a casca em `src/components`. A regra de negócio está em `src/domain` e `src/application`. A chamada HTTP e o cookie ficam em `src/infrastructure`, então o domínio não importa `fetch`.
 
-Angular 19 (mf-transacoes)
-  └── ./Transacoes — listagem com busca, filtros, paginação e exclusão
+O Redux guarda o usuário logado e o layout do dashboard. A busca da lista é local: um `useReducer` e um stream RxJS, com debounce. Depósito soma. Transferência, saque e pagamento subtraem. Listar, editar e apagar usam o usuário da sessão, não um id vindo do cliente.
 
-React/Vite (mf-dashboard)
-  ├── ./DashboardView — gráficos, saldo, extrato e transação rápida
-  └── ./DashboardEditor — arrastar painéis e grupos do layout
-```
+A sessão vai no cookie `fincontrol_session`, HttpOnly, cifrado no servidor. O JavaScript da página não lê o token. Os remotes, montados no host, chamam `/api` na mesma origem.
 
-```
-financial-control/
-├── src/                    # Host Next.js (App Router)
-│   ├── app/                # páginas, layouts, @modal, services
-│   ├── components/         # UI da casca + wrappers dos MFEs
-│   ├── data/               # tipos e regras de domínio
-│   ├── lib/                # API URL, federation, sessão, eventos
-│   ├── store/              # Redux (auth, dashboard)
-│   └── proxy.ts            # gate de cookie
-├── mf-transacoes/          # remote Angular (Native Federation)
-├── mf-dashboard/           # remote React/Vite (view + editor)
-├── shared/                 # temas CSS e contrato do dashboard
-├── docker-compose.yml      # só front (web + MFEs)
-├── Dockerfile              # host standalone
-└── STORYBOOK.md            # inventário do DS (repo apartado)
-```
+`mf-transacoes` é o remote Angular da listagem. `mf-dashboard` é o remote dos gráficos e do editor. `shared/` tem o tema e o contrato entre o host e o dashboard.
 
-Comunicação: cookie `fincontrol_uid` para o usuário; `CustomEvent` (`fincontrol:navigate`, `fincontrol:transacoes-changed`) entre host e remotes. Se o remote Angular não subir, a listagem React entra como fallback.
+## Vercel
 
-Estado global do host: Redux Toolkit (`auth`, `dashboard`).
+São três projetos no mesmo repositório. O Nest não entra na Vercel: `API_URL` precisa ser um HTTPS público.
 
-## Deploy na Vercel
+Publica os dois microfrontends antes do host. A URL deles entra no build do Next. Se mudar `NEXT_PUBLIC_*` depois, faz Redeploy.
 
-São **três projetos Hobby** no mesmo Git repo (o `next build` não empacota os remotes). A API Nest fica fora da Vercel. Publique os dois microfrontends **antes** do host — as URLs entram no bundle do Next no build.
-
-1. **`mf-transacoes`** — Root Directory `mf-transacoes`, Framework Other. Build e CORS já estão em `mf-transacoes/vercel.json` (`dist/mf-transacoes/browser`). Confira `https://…/remoteEntry.json`.
-2. **`mf-dashboard`** — Root Directory `mf-dashboard`, Framework Other. Env de build: `VITE_API_URL=https://sua-api`. Output `dist`. Confira `https://…/remoteEntry.json`.
-3. **Host (raiz)** — Root Directory `.`, Framework Next.js. Env (sem barra no final):
+1. `mf-transacoes` — root `mf-transacoes`, framework Other. O `vercel.json` de lá já define o build e o CORS. Confere se `remoteEntry.json` abre.
+2. `mf-dashboard` — root `mf-dashboard`, output `dist`. Mesma checagem no `remoteEntry.json`.
+3. Host — root `.`, framework Next.js, com:
 
 ```
-NEXT_PUBLIC_API_URL=https://sua-api
 API_URL=https://sua-api
+SESSION_SECRET=uma-chave-com-pelo-menos-32-caracteres
 NEXT_PUBLIC_MF_TRANSACOES_URL=https://mf-transacoes-xxx.vercel.app
 NEXT_PUBLIC_MF_DASHBOARD_URL=https://mf-dashboard-xxx.vercel.app
 ```
 
-Se mudar `NEXT_PUBLIC_*` ou `VITE_API_URL` depois, faça **Redeploy**. No Nest, libere CORS para os três `*.vercel.app`. `output: 'standalone'` continua só para Docker; na Vercel o `next.config.ts` desliga isso sozinho.
-
-## API Nest
-
-Repo: [financial-control-api](https://github.com/PedroMissaglia/financial-control-api). Base local: `http://127.0.0.1:3001` (`NEXT_PUBLIC_API_URL` / `API_URL`). `npm run dev` não sobe a API.
-
-| Método | Endpoint | O que faz |
-|--------|----------|-----------|
-| GET | `/transacoes?usuarioId=` | lista do usuário |
-| GET | `/transacoes/:id` | detalhe |
-| POST | `/transacoes` | cria (aceita `categoria` e `anexo`) |
-| PUT | `/transacoes/:id` | atualiza |
-| DELETE | `/transacoes/:id` | apaga |
-| GET | `/usuarios` | login |
-| GET/PUT/POST | `/profiles` | preferências e layout do dashboard |
+Sem barra no final. O browser não recebe `API_URL`.
 
 ## Licença
 
-Projeto acadêmico — POSTECH Tech Challenge Fase 2.
+Projeto acadêmico — POSTECH Tech Challenge Fase 4.

@@ -109,9 +109,7 @@ export function TransacaoForm({ transacao, mode = 'create', onSuccess }: Transac
   }
 
   async function onSubmit(data: TransacaoFormData) {
-    const usuarioId = mode === 'edit' && transacao ? transacao.usuarioId : usuario?.id;
-
-    if (!usuarioId) {
+    if (!usuario) {
       setError('Sessão expirada. Faça login novamente.');
       return;
     }
@@ -121,7 +119,6 @@ export function TransacaoForm({ transacao, mode = 'create', onSuccess }: Transac
 
     const payload = {
       ...data,
-      usuarioId,
       anexo,
       hora: mode === 'edit' && transacao ? transacao.hora || '00:00:00' : agoraLocal().hora,
     };

@@ -1,16 +1,21 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { deleteTransacao } from '@/app/services/transacoes';
-import { ConfirmarExclusaoModal } from '@/components/confirmar-exclusao-modal';
 import {
   MF_DELETE_TRANSACAO,
   MF_NAVIGATE,
   type MfDeleteTransacaoDetail,
   type MfNavigateDetail,
 } from '@/lib/mf-events';
+
+const ConfirmarExclusaoModal = dynamic(
+  () => import('@/components/confirmar-exclusao-modal').then(mod => mod.ConfirmarExclusaoModal),
+  { loading: () => null },
+);
 
 export function MfEventBridge() {
   const router = useRouter();

@@ -26,9 +26,3 @@ export function notifyTransacoesChanged() {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(MF_TRANSACOES_CHANGED));
 }
-
-export function getUsuarioIdFromCookie(): string | undefined {
-  if (typeof document === 'undefined') return undefined;
-  const match = document.cookie.match(/(?:^|; )fincontrol_uid=([^;]*)/);
-  return match ? decodeURIComponent(match[1]) : undefined;
-}

@@ -3,24 +3,39 @@
 import { useEffect } from 'react';
 import { Provider } from 'react-redux';
 
-import { clearPersistedUsuario, persistUsuario, readStoredUsuario } from '@/lib/auth-session';
+import type { UsuarioPublico } from '@/data/usuarios';
 import { store } from '@/store';
 import { useAppDispatch } from '@/store/hooks';
-import { hydrateFromStorage } from '@/store/slices/auth-slice';
+import { sessionReady } from '@/store/slices/auth-slice';
 import { loadDashboardProfile } from '@/store/slices/dashboard-slice';
 
 function StoreHydration({ children }: Readonly<{ children: React.ReactNode }>) {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    const usuario = readStoredUsuario();
-    if (usuario) {
-      persistUsuario(usuario);
-    } else {
-      clearPersistedUsuario();
+    let cancelled = false;
+    localStorage.removeItem('fincontrol:auth');
+
+    async function load() {
+      try {
+        const response = await fetch('/api/auth/session', { credentials: 'include', cache: 'no-store' });
+        if (!response.ok) {
+          if (!cancelled) dispatch(sessionReady(null));
+          return;
+        }
+        const data = (await response.json()) as { usuario: UsuarioPublico };
+        if (cancelled) return;
+        dispatch(sessionReady(data.usuario));
+        void dispatch(loadDashboardProfile(data.usuario.id));
+      } catch {
+        if (!cancelled) dispatch(sessionReady(null));
+      }
     }
-    dispatch(hydrateFromStorage());
-    if (usuario?.id) void dispatch(loadDashboardProfile(usuario.id));
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, [dispatch]);
 
   return <>{children}</>;

@@ -13,7 +13,7 @@ import {
 } from '../../../shared/dashboard-contract';
 
 export function DashboardEditorApp(props: Readonly<DashboardEditorProps>) {
-  const transacoes = useDashboardTransacoes(props.transacoes as Transacao[], props.apiUrl);
+  const transacoes = useDashboardTransacoes(props.transacoes as Transacao[]);
 
   return (
     <DashboardLayoutEditor
@@ -37,7 +37,6 @@ export function DashboardEditorApp(props: Readonly<DashboardEditorProps>) {
             metaEconomia={props.metaEconomia}
             alertaGastos={props.alertaGastos}
             extratoLimite={props.extratoLimite}
-            apiUrl={props.apiUrl}
           />
         </SortableWidget>
       )}

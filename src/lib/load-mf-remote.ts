@@ -18,9 +18,6 @@ export function getMfDashboardUrl(): string {
 }
 
 export interface TransacoesMfMountProps {
-  apiUrl: string;
-  usuarioId?: string;
-  accessToken?: string;
   filtros: TransacoesFiltros;
   pageSize: number;
 }

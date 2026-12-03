@@ -3,7 +3,6 @@
 import { useEffect, useMemo } from 'react';
 
 import type { Transacao } from '@/data/transacoes';
-import { getApiUrl } from '@/lib/api-url';
 import { MF_DASHBOARD_URL } from '@/lib/load-mf-remote';
 import { useMfDashboardMount } from '@/lib/use-mf-dashboard-mount';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -44,7 +43,6 @@ export function DashboardEditorMicrofrontend({ transacoes }: Readonly<DashboardE
       metaEconomia,
       alertaGastos,
       extratoLimite,
-      apiUrl: getApiUrl(),
     }),
     [transacoes, widgets, layoutRows, layoutGroups, metaEconomia, alertaGastos, extratoLimite],
   );

@@ -5,19 +5,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
 import { agoraLocal, sugerirCategoria, TIPOS_TRANSACAO } from '@/data/transacoes';
-import { resolveDashboardApiUrl } from '@/lib/api-url';
-import { authHeaders } from '@/lib/auth-token';
 
 const MF_NAVIGATE = 'fincontrol:navigate';
 const MF_TRANSACOES_CHANGED = 'fincontrol:transacoes-changed';
 
-function getUsuarioIdFromCookie(): string | undefined {
-  if (typeof document === 'undefined') return undefined;
-  const match = document.cookie.match(/(?:^|; )fincontrol_uid=([^;]*)/);
-  return match ? decodeURIComponent(match[1]) : undefined;
-}
-
-export function NovaTransacaoRapida({ apiUrl }: Readonly<{ apiUrl?: string }>) {
+export function NovaTransacaoRapida() {
   const [tipo, setTipo] = useState<'deposito' | 'transferencia' | 'saque' | 'pagamento'>('deposito');
   const [valor, setValor] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -25,11 +17,6 @@ export function NovaTransacaoRapida({ apiUrl }: Readonly<{ apiUrl?: string }>) {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const usuarioId = getUsuarioIdFromCookie();
-    if (!usuarioId) {
-      setError('Sessão expirada. Faça login novamente.');
-      return;
-    }
     if (valor <= 0) {
       setError('Informe um valor válido');
       return;
@@ -38,16 +25,15 @@ export function NovaTransacaoRapida({ apiUrl }: Readonly<{ apiUrl?: string }>) {
     setIsSubmitting(true);
     setError(null);
 
-    const resolvedApiUrl = resolveDashboardApiUrl(apiUrl);
     const descricao = `Nova ${TIPOS_TRANSACAO.find(item => item.value === tipo)?.label.toLowerCase()}`;
     const { data, hora } = agoraLocal();
 
     try {
-      const response = await fetch(`${resolvedApiUrl}/transacoes`, {
+      const response = await fetch('/api/transacoes', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          usuarioId,
           tipo,
           valor,
           data,
@@ -56,6 +42,11 @@ export function NovaTransacaoRapida({ apiUrl }: Readonly<{ apiUrl?: string }>) {
           categoria: sugerirCategoria(descricao) ?? (tipo === 'deposito' ? 'salario' : 'outros'),
         }),
       });
+
+      if (response.status === 401) {
+        setError('Sessão expirada. Faça login novamente.');
+        return;
+      }
 
       if (!response.ok) {
         setError('Erro ao registrar transação');

@@ -4,9 +4,6 @@ import { getMfApp } from './mf-app';
 import { FILTROS_VAZIOS, TransacoesFiltros, TransacoesListComponent } from './transacoes-list.component';
 
 export interface TransacoesMfProps {
-  apiUrl: string;
-  usuarioId?: string;
-  accessToken?: string;
   filtros: TransacoesFiltros;
   pageSize: number;
 }
@@ -27,9 +24,6 @@ export async function mount(element: HTMLElement, props: TransacoesMfProps): Pro
   ensureCustomElement(app);
 
   const node = document.createElement(CUSTOM_ELEMENT_TAG) as HTMLElement & TransacoesMfProps;
-  node.apiUrl = props.apiUrl;
-  node.usuarioId = props.usuarioId ?? '';
-  node.accessToken = props.accessToken ?? '';
   node.filtros = props.filtros ?? FILTROS_VAZIOS;
   node.pageSize = props.pageSize ?? 8;
   element.replaceChildren(node);
