@@ -1,23 +1,16 @@
 import {
   CATEGORIA_LABELS,
   CATEGORIAS_TRANSACAO,
+  type CategoriaTransacao,
+  type FiltroTransacao,
   TIPO_LABELS,
   TIPOS_TRANSACAO,
-  type CategoriaTransacao,
   type TipoTransacao,
-  type Transacao,
 } from '@/data/transacoes';
 import { formatCurrency, formatDateShort } from '@/lib/utils';
 
-export interface TransacoesFiltros {
-  busca: string;
-  tipo: string;
-  categoria: string;
-  dataInicio: string;
-  dataFim: string;
-  valorMin: number | null;
-  valorMax: number | null;
-}
+export type TransacoesFiltros = FiltroTransacao;
+export { filtrarTransacoes } from '@/domain/transacao';
 
 export const FILTROS_VAZIOS: TransacoesFiltros = {
   busca: '',
@@ -54,23 +47,6 @@ export function contagemResultados(total: number, visiveis: number, filtros: Tra
   }
 
   return `${visiveis} de ${total} transações`;
-}
-
-export function filtrarTransacoes(items: Transacao[], filtros: TransacoesFiltros): Transacao[] {
-  const termo = filtros.busca.trim().toLowerCase();
-
-  return items
-    .filter(item => {
-      const matchBusca = !termo || item.descricao.toLowerCase().includes(termo);
-      const matchTipo = !filtros.tipo || item.tipo === filtros.tipo;
-      const matchCategoria = !filtros.categoria || item.categoria === filtros.categoria;
-      const matchInicio = !filtros.dataInicio || item.data >= filtros.dataInicio;
-      const matchFim = !filtros.dataFim || item.data <= filtros.dataFim;
-      const matchMin = filtros.valorMin == null || item.valor >= filtros.valorMin;
-      const matchMax = filtros.valorMax == null || item.valor <= filtros.valorMax;
-      return matchBusca && matchTipo && matchCategoria && matchInicio && matchFim && matchMin && matchMax;
-    })
-    .sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
 }
 
 export function chipsFiltros(filtros: TransacoesFiltros): FiltroChip[] {

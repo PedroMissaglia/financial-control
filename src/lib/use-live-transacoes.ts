@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { fetchTransacoes } from '@/app/services/transacoes';
 import type { Transacao } from '@/data/transacoes';
-import { getUsuarioIdFromCookie, MF_TRANSACOES_CHANGED } from '@/lib/mf-events';
+import { MF_TRANSACOES_CHANGED } from '@/lib/mf-events';
 
 function transacoesSignature(items: Transacao[] | undefined) {
   return (items ?? [])
@@ -33,10 +33,7 @@ export function useLiveTransacoes(transacoes: Transacao[] = []) {
   }, [transacoes]);
 
   const reload = useCallback(async () => {
-    const usuarioId = getUsuarioIdFromCookie();
-    if (!usuarioId) return;
-
-    const result = await fetchTransacoes(usuarioId);
+    const result = await fetchTransacoes();
     if (!result.success || !result.data) {
       setError(result.message ?? 'Não foi possível conectar à API');
       return;

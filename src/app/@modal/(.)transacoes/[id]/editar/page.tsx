@@ -1,10 +1,15 @@
+import dynamic from 'next/dynamic';
 import { notFound } from 'next/navigation';
 
-import { fetchTransacaoById } from '@/app/services/transacoes';
 import { ApiUnavailableCard } from '@/components/api-unavailable-card';
-import { TransacaoModalForm } from '@/components/transacao-modal-form';
+import { fetchTransacaoById } from '@/server/transacoes';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Modal } from '@/components/ui/modal';
+
+const TransacaoModalForm = dynamic(
+  () => import('@/components/transacao-modal-form').then(mod => mod.TransacaoModalForm),
+  { loading: () => <p className="text-muted-foreground text-sm">Carregando formulário...</p> },
+);
 
 interface ModalEditarTransacaoPageProps {
   params: Promise<{ id: string }>;

@@ -5,9 +5,7 @@ import { Inter } from 'next/font/google';
 import Script from 'next/script';
 
 import { AuthGuard } from '@/components/auth-guard';
-import { AuthTokenRefresher } from '@/components/auth-token-refresher';
 import { MfEventBridge } from '@/components/mf-event-bridge';
-import { getBrowserApiUrl } from '@/lib/api-url';
 import { StoreProvider } from '@/store/provider';
 
 const inter = Inter({
@@ -25,27 +23,19 @@ export const viewport = {
   initialScale: 1,
 };
 
-export const dynamic = 'force-dynamic';
-
 export default function RootLayout({
   children,
   modal,
 }: Readonly<{ children: React.ReactNode; modal: React.ReactNode }>) {
-  const runtimeApiUrl = getBrowserApiUrl();
-
   return (
     <html lang="pt-BR" data-fin-theme="cyan">
       <body className={`${inter.variable} flex min-h-screen flex-col font-sans antialiased`}>
-        <Script id="fincontrol-api-url" strategy="beforeInteractive">
-          {`window.__FINCONTROL_API_URL__=${JSON.stringify(runtimeApiUrl)};`}
-        </Script>
         <Script id="esms-options" strategy="beforeInteractive">
           {`window.esmsInitOptions = { shimMode: true };`}
         </Script>
         <Script src="/es-module-shims.js" strategy="beforeInteractive" />
         <StoreProvider>
           <MfEventBridge />
-          <AuthTokenRefresher />
           <AuthGuard>
             <a href="#main-content" className="sr-only">
               Pular para o conteúdo principal

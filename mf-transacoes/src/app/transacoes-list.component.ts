@@ -145,23 +145,13 @@ export class TransacoesListComponent implements OnChanges, OnDestroy, OnInit {
   }
 
   async carregar(): Promise<void> {
-    if (!this.usuarioId) {
-      this.items = [];
-      this.total = 0;
-      this.totalUnfiltered = 0;
-      this.dataSource.data = [];
-      this.emitMeta();
-      this.syncPaginator();
-      return;
-    }
-
     const seq = ++this.loadSeq;
     this.carregando = true;
     this.erro = null;
     this.cdr.detectChanges();
 
     try {
-      const result = await this.service.listar(this.apiUrl, this.usuarioId, this.accessToken, {
+      const result = await this.service.listar({
         page: this.page,
         pageSize: this.pageSizeAtivo,
         filtros: this.filtros ?? FILTROS_VAZIOS,

@@ -1,17 +1,22 @@
 'use client';
 
 import { Eye, Pencil, Trash2 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { deleteTransacao } from '@/app/services/transacoes';
-import { ConfirmarExclusaoModal } from '@/components/confirmar-exclusao-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { CATEGORIA_LABELS, isEntrada, TIPO_LABELS, type Transacao } from '@/data/transacoes';
 import { cn, formatCurrency, formatDateShort } from '@/lib/utils';
+
+const ConfirmarExclusaoModal = dynamic(
+  () => import('@/components/confirmar-exclusao-modal').then(mod => mod.ConfirmarExclusaoModal),
+  { loading: () => null },
+);
 
 interface TransacaoTableProps {
   transacoes: Transacao[];

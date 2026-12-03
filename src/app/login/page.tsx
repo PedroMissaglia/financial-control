@@ -2,11 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Wallet } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { CriarUsuarioModal } from '@/components/criar-usuario-modal';
 import { Footer } from '@/components/footer';
 import { Header } from '@/components/header';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,11 @@ const loginSchema = z.object({
   email: z.email('E-mail inválido'),
   senha: z.string().min(1, 'Informe a senha'),
 });
+
+const CriarUsuarioModal = dynamic(
+  () => import('@/components/criar-usuario-modal').then(mod => mod.CriarUsuarioModal),
+  { loading: () => null },
+);
 
 type LoginFormData = z.infer<typeof loginSchema>;
 

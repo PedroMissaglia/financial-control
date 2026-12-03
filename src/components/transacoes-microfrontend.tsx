@@ -5,17 +5,16 @@ import { useEffect, useRef, useState } from 'react';
 import { fetchProfile, saveProfile } from '@/app/services/profiles';
 import { TransacoesFilters } from '@/components/transacoes-filters';
 import { normalizeTransacoesPageSize } from '@/data/dashboard-profile';
-import { readStoredSession } from '@/lib/auth-session';
 import { loadMfExpose, MF_TRANSACOES_URL, type TransacoesMfMountProps } from '@/lib/load-mf-remote';
 import {
-  getUsuarioIdFromCookie,
   MF_TRANSACOES_PAGE_META,
   MF_TRANSACOES_PAGE_SIZE,
   type MfTransacoesPageMetaDetail,
   type MfTransacoesPageSizeDetail,
 } from '@/lib/mf-events';
-import { type TransacoesFiltros } from '@/lib/transacao-filters';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { FILTROS_VAZIOS } from '@/lib/transacao-filters';
+import { useFiltroTransacoes } from '@/lib/use-filtro-transacoes';
+import { useAppDispatch, useAppSelector, useAuth } from '@/store/hooks';
 import { syncTransacoesFiltros, syncTransacoesPageSize } from '@/store/slices/dashboard-slice';
 
 type MfListElement = HTMLElement & TransacoesMfMountProps;
@@ -28,25 +27,43 @@ function sleep(ms: number): Promise<void> {
 
 export function TransacoesMicrofrontend() {
   const dispatch = useAppDispatch();
+  const { usuario } = useAuth();
+  const pageSize = useAppSelector(state => state.dashboard.transacoesPageSize);
   const hostRef = useRef<HTMLDivElement>(null);
   const mfNodeRef = useRef<MfListElement | null>(null);
   const unmountRef = useRef<(() => void) | undefined>(undefined);
   const filtrosSaveTimerRef = useRef<number | null>(null);
+  const perfilPronto = useRef(false);
   const [mode, setMode] = useState<'loading' | 'remote' | 'error'>('loading');
-  const filtros = useAppSelector(state => state.dashboard.transacoesFiltros);
-  const pageSize = useAppSelector(state => state.dashboard.transacoesPageSize);
+  const { aplicados, exibicao, alterar, hidratar } = useFiltroTransacoes(FILTROS_VAZIOS);
   const [total, setTotal] = useState(0);
   const [totalUnfiltered, setTotalUnfiltered] = useState(0);
 
   useEffect(() => {
-    const usuarioId = getUsuarioIdFromCookie();
-    if (!usuarioId) return;
+    if (!usuario?.id) return;
 
-    void fetchProfile(usuarioId).then(profile => {
+    void fetchProfile(usuario.id).then(profile => {
       dispatch(syncTransacoesPageSize(profile.transacoesPageSize));
-      dispatch(syncTransacoesFiltros(profile.transacoesFiltros));
+      hidratar(profile.transacoesFiltros);
+      perfilPronto.current = true;
     });
-  }, [dispatch]);
+  }, [dispatch, hidratar, usuario?.id]);
+
+  useEffect(() => {
+    if (!perfilPronto.current || !usuario?.id) return;
+    dispatch(syncTransacoesFiltros(aplicados));
+
+    if (filtrosSaveTimerRef.current != null) {
+      window.clearTimeout(filtrosSaveTimerRef.current);
+    }
+
+    const usuarioId = usuario.id;
+    filtrosSaveTimerRef.current = window.setTimeout(() => {
+      void fetchProfile(usuarioId).then(profile => {
+        void saveProfile({ ...profile, transacoesFiltros: aplicados });
+      });
+    }, FILTROS_SAVE_DELAY_MS);
+  }, [aplicados, dispatch, usuario?.id]);
 
   useEffect(() => {
     return () => {
@@ -58,14 +75,11 @@ export function TransacoesMicrofrontend() {
 
   useEffect(() => {
     const onPageSize = (event: Event) => {
-      const next = normalizeTransacoesPageSize(
-        (event as CustomEvent<MfTransacoesPageSizeDetail>).detail?.pageSize,
-      );
-      const usuarioId = getUsuarioIdFromCookie();
-      if (!usuarioId) return;
+      const next = normalizeTransacoesPageSize((event as CustomEvent<MfTransacoesPageSizeDetail>).detail?.pageSize);
+      if (!usuario?.id) return;
 
       dispatch(syncTransacoesPageSize(next));
-      void fetchProfile(usuarioId).then(profile => {
+      void fetchProfile(usuario.id).then(profile => {
         void saveProfile({ ...profile, transacoesPageSize: next });
       });
     };
@@ -74,7 +88,7 @@ export function TransacoesMicrofrontend() {
     return () => {
       window.removeEventListener(MF_TRANSACOES_PAGE_SIZE, onPageSize);
     };
-  }, [dispatch]);
+  }, [dispatch, usuario?.id]);
 
   useEffect(() => {
     function onMeta(event: Event) {
@@ -109,10 +123,7 @@ export function TransacoesMicrofrontend() {
           if (!host) throw new Error('O container do microfrontend ainda não está no DOM');
 
           const maybeUnmount = await remote.mount(host, {
-            apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:3001',
-            usuarioId: getUsuarioIdFromCookie(),
-            accessToken: readStoredSession()?.accessToken ?? undefined,
-            filtros,
+            filtros: FILTROS_VAZIOS,
             pageSize,
           });
           if (cancelled) {
@@ -143,43 +154,23 @@ export function TransacoesMicrofrontend() {
       unmountRef.current?.();
       unmountRef.current = undefined;
     };
+    // O mount acontece uma vez. Filtros e pageSize entram pelos efeitos abaixo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (mode !== 'remote' || !mfNodeRef.current) return;
-    mfNodeRef.current.filtros = { ...filtros };
-  }, [filtros, mode]);
+    mfNodeRef.current.filtros = { ...aplicados };
+  }, [aplicados, mode]);
 
   useEffect(() => {
     if (mode !== 'remote' || !mfNodeRef.current) return;
     mfNodeRef.current.pageSize = pageSize;
   }, [pageSize, mode]);
 
-  function handleFiltrosChange(next: TransacoesFiltros) {
-    dispatch(syncTransacoesFiltros(next));
-
-    const usuarioId = getUsuarioIdFromCookie();
-    if (!usuarioId) return;
-
-    if (filtrosSaveTimerRef.current != null) {
-      window.clearTimeout(filtrosSaveTimerRef.current);
-    }
-
-    filtrosSaveTimerRef.current = window.setTimeout(() => {
-      void fetchProfile(usuarioId).then(profile => {
-        void saveProfile({ ...profile, transacoesFiltros: next });
-      });
-    }, FILTROS_SAVE_DELAY_MS);
-  }
-
   return (
     <div>
-      <TransacoesFilters
-        filtros={filtros}
-        total={totalUnfiltered}
-        visiveis={total}
-        onChange={handleFiltrosChange}
-      />
+      <TransacoesFilters filtros={exibicao} total={totalUnfiltered} visiveis={total} onChange={alterar} />
 
       <p className="fc-caption mb-3 font-semibold">Tabela de transações</p>
 

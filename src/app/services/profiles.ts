@@ -1,4 +1,4 @@
-import { defaultProfile, mergeProfile, type DashboardProfile } from '@/data/dashboard-profile';
+import { type DashboardProfile,defaultProfile, mergeProfile } from '@/data/dashboard-profile';
 import { apiFetch } from '@/lib/api-client';
 
 export async function fetchProfile(usuarioId: string): Promise<DashboardProfile> {

@@ -8,7 +8,7 @@ import { TransacoesListComponent } from './transacoes-list.component';
   imports: [TransacoesListComponent],
   template: `
     <main class="app">
-      <mf-transacoes-list [apiUrl]="apiUrl" [usuarioId]="usuarioId" [accessToken]="accessToken" />
+      <mf-transacoes-list />
     </main>
   `,
   styles: `
@@ -19,24 +19,4 @@ import { TransacoesListComponent } from './transacoes-list.component';
     }
   `,
 })
-export class AppComponent {
-  apiUrl = 'http://127.0.0.1:3001';
-  usuarioId = readCookie('fincontrol_uid') ?? '1';
-  accessToken = readStoredAccessToken() ?? '';
-}
-
-function readCookie(name: string): string | undefined {
-  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
-  return match ? decodeURIComponent(match[1]) : undefined;
-}
-
-function readStoredAccessToken(): string | undefined {
-  try {
-    const raw = localStorage.getItem('fincontrol:auth');
-    if (!raw) return undefined;
-    const parsed = JSON.parse(raw) as { accessToken?: string | null };
-    return parsed.accessToken ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
+export class AppComponent {}

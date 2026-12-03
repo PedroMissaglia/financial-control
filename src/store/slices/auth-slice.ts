@@ -1,9 +1,7 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { autenticar } from '@/app/services/usuarios';
 import type { UsuarioPublico } from '@/data/usuarios';
-import { logoutRemote } from '@/lib/api-client';
-import { clearPersistedUsuario, persistUsuario, readStoredUsuario } from '@/lib/auth-session';
 
 interface AuthState {
   usuario: UsuarioPublico | null;
@@ -19,31 +17,23 @@ export const loginThunk = createAsyncThunk('auth/login', async ({ email, senha }
   const result = await autenticar(email, senha);
 
   if (!result.success || !result.data) {
-    throw new Error(result.message ?? 'Não foi possível autenticar');
+    throw new Error(result.message ?? 'E-mail ou senha inválidos');
   }
 
-  persistUsuario(result.data);
   return result.data;
 });
 
 export const logoutThunk = createAsyncThunk('auth/logout', async () => {
-  await logoutRemote();
-  clearPersistedUsuario();
+  await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
 });
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    hydrateFromStorage(state) {
-      const usuario = readStoredUsuario();
-      state.usuario = usuario;
+    sessionReady(state, action: PayloadAction<UsuarioPublico | null>) {
+      state.usuario = action.payload;
       state.loading = false;
-    },
-    logout(state) {
-      state.usuario = null;
-      state.loading = false;
-      clearPersistedUsuario();
     },
   },
   extraReducers: builder => {
@@ -58,5 +48,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { hydrateFromStorage, logout } = authSlice.actions;
+export const { sessionReady } = authSlice.actions;
 export const authReducer = authSlice.reducer;

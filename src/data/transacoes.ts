@@ -1,46 +1,23 @@
-export type TipoTransacao = 'deposito' | 'transferencia' | 'saque' | 'pagamento';
+import type { CategoriaTransacao, TipoTransacao } from '@/domain/transacao';
 
-export type CategoriaTransacao =
-  | 'salario'
-  | 'freelance'
-  | 'moradia'
-  | 'alimentacao'
-  | 'transporte'
-  | 'saude'
-  | 'educacao'
-  | 'lazer'
-  | 'servicos'
-  | 'transferencias'
-  | 'outros';
-
-export interface TransacaoAnexo {
-  nome: string;
-  mimeType: string;
-  dataUrl: string;
-}
-
-export interface Transacao {
-  id: string;
-  usuarioId: string;
-  tipo: TipoTransacao;
-  valor: number;
-  data: string;
-  hora: string;
-  descricao: string;
-  categoria: CategoriaTransacao;
-  anexo?: TransacaoAnexo | null;
-}
-
-export interface NovaTransacao {
-  usuarioId: string;
-  tipo: TipoTransacao;
-  valor: number;
-  data: string;
-  hora: string;
-  descricao: string;
-  categoria: CategoriaTransacao;
-  anexo?: TransacaoAnexo | null;
-}
+export type {
+  CategoriaTransacao,
+  FiltroTransacao,
+  NovaTransacao,
+  TipoTransacao,
+  Transacao,
+  TransacaoAnexo,
+} from '@/domain/transacao';
+export {
+  calcularSaldo,
+  estrategiaDe,
+  filtrarTransacoes,
+  isEntrada,
+  normalizarTermoBusca,
+  normalizarTransacao,
+  ordenarPorDataDesc,
+  sugerirCategoria,
+} from '@/domain/transacao';
 
 export function agoraLocal() {
   const n = new Date();
@@ -49,10 +26,6 @@ export function agoraLocal() {
     data: `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`,
     hora: `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`,
   };
-}
-
-function horaDe(item: Transacao): string {
-  return item.hora || '00:00:00';
 }
 
 export const TIPOS_TRANSACAO: { value: TipoTransacao; label: string }[] = [
@@ -96,52 +69,3 @@ export const CATEGORIA_LABELS: Record<CategoriaTransacao, string> = {
   transferencias: 'Transferências',
   outros: 'Outros',
 };
-
-const CATEGORIA_KEYWORDS: { pattern: RegExp; categoria: CategoriaTransacao }[] = [
-  { pattern: /sal[aá]rio|pagamento mensal|folha/i, categoria: 'salario' },
-  { pattern: /freelance|freela|projeto|consultoria/i, categoria: 'freelance' },
-  { pattern: /aluguel|condom[ií]nio|iptu|moradia|financiamento/i, categoria: 'moradia' },
-  { pattern: /super(mercado)?|ifood|mercado|padaria|restaurante|almo[cç]o|jantar/i, categoria: 'alimentacao' },
-  { pattern: /uber|99|gasolina|combust[ií]vel|estacionamento|metro|ônibus|onibus|passagem/i, categoria: 'transporte' },
-  { pattern: /farm[aá]cia|plano de sa[uú]de|consulta|m[eé]dico|dentista/i, categoria: 'saude' },
-  { pattern: /curso|faculdade|mensalidade|livro|escola/i, categoria: 'educacao' },
-  { pattern: /cinema|netflix|spotify|viagem|show|lazer/i, categoria: 'lazer' },
-  { pattern: /internet|luz|energia|água|agua|telefone|celular|assinatura/i, categoria: 'servicos' },
-  { pattern: /pix|ted|transfer[eê]ncia|poupan[cç]a/i, categoria: 'transferencias' },
-  { pattern: /saque|atm|caixa/i, categoria: 'outros' },
-];
-
-export function sugerirCategoria(descricao: string): CategoriaTransacao | null {
-  const texto = descricao.trim();
-  if (!texto) return null;
-
-  const match = CATEGORIA_KEYWORDS.find(item => item.pattern.test(texto));
-  return match?.categoria ?? null;
-}
-
-export function isEntrada(tipo: TipoTransacao): boolean {
-  return tipo === 'deposito';
-}
-
-export function calcularSaldo(transacoes: Transacao[]): number {
-  return transacoes.reduce((saldo, transacao) => {
-    return isEntrada(transacao.tipo) ? saldo + transacao.valor : saldo - transacao.valor;
-  }, 0);
-}
-
-export function ordenarPorDataDesc(transacoes: Transacao[]): Transacao[] {
-  return [...transacoes].sort((a, b) => {
-    const byData = b.data.localeCompare(a.data);
-    if (byData !== 0) return byData;
-    return horaDe(b).localeCompare(horaDe(a));
-  });
-}
-
-export function normalizarTransacao(transacao: Transacao): Transacao {
-  return {
-    ...transacao,
-    hora: transacao.hora || '00:00:00',
-    categoria: transacao.categoria ?? sugerirCategoria(transacao.descricao) ?? 'outros',
-    anexo: transacao.anexo ?? null,
-  };
-}

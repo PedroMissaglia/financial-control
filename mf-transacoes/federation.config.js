@@ -14,6 +14,5 @@ module.exports = withNativeFederation({
     'rxjs/testing',
     'rxjs/webSocket',
     'sass',
-    'fin-control',
   ],
 });

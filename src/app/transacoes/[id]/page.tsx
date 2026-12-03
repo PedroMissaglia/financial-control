@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { fetchTransacaoById } from '@/app/services/transacoes';
 import { AnexoPreview } from '@/components/anexo-preview';
 import { ApiUnavailableCard } from '@/components/api-unavailable-card';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CATEGORIA_LABELS, isEntrada, TIPO_LABELS } from '@/data/transacoes';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
+import { fetchTransacaoById } from '@/server/transacoes';
 
 interface TransacaoDetalhePageProps {
   params: Promise<{ id: string }>;

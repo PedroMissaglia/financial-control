@@ -2,8 +2,6 @@ import { Injectable } from '@angular/core';
 
 import { Transacao } from './models';
 
-const AUTH_STORAGE_KEY = 'fincontrol:auth';
-
 export interface TransacoesListFiltros {
   busca?: string;
   tipo?: string;
@@ -26,19 +24,6 @@ export interface ListarTransacoesParams {
   page: number;
   pageSize: number;
   filtros?: TransacoesListFiltros;
-}
-
-function readAccessToken(fallback?: string): string | undefined {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as { accessToken?: string | null };
-      if (parsed.accessToken) return parsed.accessToken;
-    }
-  } catch {
-    /* ignore */
-  }
-  return fallback || undefined;
 }
 
 function parseTransacoesPage(json: unknown): TransacoesPage {
@@ -67,9 +52,8 @@ function parseTransacoesPage(json: unknown): TransacoesPage {
   return { items: [], total: 0, page: 1, pageSize: 0, totalUnfiltered: 0 };
 }
 
-function buildQuery(usuarioId: string, params: ListarTransacoesParams): string {
+function buildQuery(params: ListarTransacoesParams): string {
   const search = new URLSearchParams();
-  search.set('usuarioId', usuarioId);
   search.set('page', String(Math.max(1, params.page)));
   search.set('pageSize', String(params.pageSize));
 
@@ -90,17 +74,10 @@ function buildQuery(usuarioId: string, params: ListarTransacoesParams): string {
 
 @Injectable({ providedIn: 'root' })
 export class TransacoesService {
-  listar(
-    apiUrl: string,
-    usuarioId: string,
-    accessToken: string | undefined,
-    params: ListarTransacoesParams,
-  ): Promise<TransacoesPage> {
-    const url = `${apiUrl}/transacoes?${buildQuery(usuarioId, params)}`;
-    const token = readAccessToken(accessToken);
-    const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+  listar(params: ListarTransacoesParams): Promise<TransacoesPage> {
+    const url = `/api/transacoes?${buildQuery(params)}`;
 
-    return fetch(url, { cache: 'no-store', headers }).then(async response => {
+    return fetch(url, { credentials: 'include', cache: 'no-store' }).then(async response => {
       if (!response.ok) {
         throw new Error('Não foi possível carregar as transações.');
       }
